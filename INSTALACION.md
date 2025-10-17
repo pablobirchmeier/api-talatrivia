@@ -1,5 +1,10 @@
 # Instalación
 
+## Base de datos
+
+Debes crear una base de datos con el nombre 'tala_trivia'
+
+
 ## Con Docker
 
 ```bash

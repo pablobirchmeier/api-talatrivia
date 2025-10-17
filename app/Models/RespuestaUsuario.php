@@ -5,36 +5,21 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Modelo RespuestaUsuario
- *
- * Almacena las respuestas de los usuarios a las preguntas de una trivia.
- * Registra si la respuesta fue correcta y los puntos obtenidos.
- */
+// Cada respuesta que da un usuario a una pregunta
 class RespuestaUsuario extends Model
 {
     use HasFactory;
 
     protected $table = 'respuestas_usuarios';
 
-    /**
-     * Los atributos que se pueden asignar masivamente.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
-        'trivia_usuario_id',
-        'pregunta_id',
-        'opcion_pregunta_id',
-        'es_correcta',
-        'puntos_obtenidos',
+        'trivia_usuario_id',     // A qué partida pertenece
+        'pregunta_id',           // Qué pregunta respondió
+        'opcion_pregunta_id',    // Qué opción eligió
+        'es_correcta',           // ¿Acertó?
+        'puntos_obtenidos',      // Cuántos puntos ganó
     ];
 
-    /**
-     * Los atributos que deben ser casteados.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'trivia_usuario_id' => 'integer',
         'pregunta_id' => 'integer',
@@ -45,31 +30,19 @@ class RespuestaUsuario extends Model
         'updated_at' => 'datetime',
     ];
 
-    /**
-     * Relación: Una respuesta pertenece a una participación de usuario en trivia
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
+    // A qué partida pertenece esta respuesta
     public function triviaUsuario()
     {
         return $this->belongsTo(TriviaUsuario::class, 'trivia_usuario_id');
     }
 
-    /**
-     * Relación: Una respuesta pertenece a una pregunta
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
+    // Qué pregunta respondió
     public function pregunta()
     {
         return $this->belongsTo(Pregunta::class, 'pregunta_id');
     }
 
-    /**
-     * Relación: Una respuesta pertenece a una opción de pregunta
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
+    // Qué opción eligió
     public function opcionPregunta()
     {
         return $this->belongsTo(OpcionPregunta::class, 'opcion_pregunta_id');

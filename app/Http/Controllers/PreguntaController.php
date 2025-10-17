@@ -11,12 +11,18 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * CRUD completo de preguntas con sus opciones
+ * Solo admins pueden usar este controlador
+ */
 class PreguntaController extends Controller
 {
+    // Lista todas las preguntas con filtro opcional por dificultad
     public function index(Request $request): JsonResponse
     {
         $query = Pregunta::with('opciones');
 
+        // Filtrar por dificultad si se pide
         if ($request->has('dificultad')) {
             $query->where('dificultad', $request->dificultad);
         }
@@ -29,10 +35,13 @@ class PreguntaController extends Controller
         ]);
     }
 
+    // Crea una pregunta nueva con sus opciones
+    // Los puntos se asignan automáticamente según la dificultad
     public function store(StorePreguntaRequest $request): JsonResponse
     {
         DB::beginTransaction();
         try {
+            // Asignamos puntos según dificultad: fácil=1, medio=2, difícil=3
             $puntos = match($request->dificultad) {
                 'facil' => 1,
                 'medio' => 2,
@@ -46,6 +55,7 @@ class PreguntaController extends Controller
                 'puntos' => $puntos,
             ]);
 
+            // Creamos las opciones de respuesta
             foreach ($request->opciones as $opcionData) {
                 OpcionPregunta::create([
                     'pregunta_id' => $pregunta->id,
@@ -72,6 +82,7 @@ class PreguntaController extends Controller
         }
     }
 
+    // Muestra una pregunta específica con todas sus opciones
     public function show(Pregunta $pregunta): JsonResponse
     {
         $pregunta->load('opciones');
@@ -82,12 +93,14 @@ class PreguntaController extends Controller
         ]);
     }
 
+    // Actualiza una pregunta y/o sus opciones
     public function update(UpdatePreguntaRequest $request, Pregunta $pregunta): JsonResponse
     {
         DB::beginTransaction();
         try {
             $validated = $request->validated();
 
+            // Si cambió la dificultad, recalculamos los puntos
             if (isset($validated['dificultad'])) {
                 $validated['puntos'] = match($validated['dificultad']) {
                     'facil' => 1,
@@ -103,6 +116,7 @@ class PreguntaController extends Controller
                 'puntos' => $validated['puntos'] ?? $pregunta->puntos,
             ]);
 
+            // Si mandaron opciones nuevas, borramos las viejas y creamos las nuevas
             if (isset($validated['opciones'])) {
                 $pregunta->opciones()->delete();
 
@@ -133,6 +147,7 @@ class PreguntaController extends Controller
         }
     }
 
+    // Borra una pregunta y todas sus opciones
     public function destroy(Pregunta $pregunta): JsonResponse
     {
         DB::beginTransaction();

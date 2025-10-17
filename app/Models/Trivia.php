@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+// Una trivia = un juego con varias preguntas
 class Trivia extends Model
 {
     use HasFactory, SoftDeletes;
@@ -13,9 +14,9 @@ class Trivia extends Model
     protected $table = 'trivias';
 
     protected $fillable = [
-        'nombre',
-        'descripcion',
-        'activa',
+        'nombre',            // "Trivia de Geografía"
+        'descripcion',       // Descripción opcional
+        'activa',            // true = se puede jugar, false = desactivada
     ];
 
     protected $casts = [
@@ -25,6 +26,7 @@ class Trivia extends Model
         'deleted_at' => 'datetime',
     ];
 
+    // Todas las preguntas de esta trivia (en orden)
     public function preguntas()
     {
         return $this->belongsToMany(Pregunta::class, 'trivia_preguntas', 'trivia_id', 'pregunta_id')
@@ -33,6 +35,7 @@ class Trivia extends Model
             ->orderBy('trivia_preguntas.orden');
     }
 
+    // Qué usuarios tienen asignada esta trivia
     public function usuarios()
     {
         return $this->belongsToMany(User::class, 'trivia_usuarios', 'trivia_id', 'user_id')
@@ -40,11 +43,13 @@ class Trivia extends Model
             ->withTimestamps();
     }
 
+    // Todas las participaciones (jugadas)
     public function participaciones()
     {
         return $this->hasMany(TriviaUsuario::class, 'trivia_id');
     }
 
+    // El ranking de esta trivia (solo los que terminaron)
     public function ranking()
     {
         return $this->hasMany(TriviaUsuario::class, 'trivia_id')

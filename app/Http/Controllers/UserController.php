@@ -7,12 +7,18 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Manejo de usuarios del sistema
+ * Admins pueden hacer todo, jugadores solo editar su propio perfil
+ */
 class UserController extends Controller
 {
+    // Lista todos los usuarios con filtro opcional por rol
     public function index(Request $request): JsonResponse
     {
         $query = User::query();
 
+        // Filtrar por rol si se pide (admin o jugador)
         if ($request->has('rol')) {
             $query->where('rol', $request->rol);
         }
@@ -31,6 +37,7 @@ class UserController extends Controller
         ]);
     }
 
+    // Muestra los datos de un usuario específico
     public function show(User $user): JsonResponse
     {
         return response()->json([
@@ -39,8 +46,11 @@ class UserController extends Controller
         ]);
     }
 
+    // Actualiza los datos de un usuario
+    // Solo admins pueden editar cualquier usuario, los demás solo pueden editarse a sí mismos
     public function update(Request $request, User $user): JsonResponse
     {
+        // Si no eres admin y no eres tú mismo, no puedes editar
         if (!$request->user()->esAdmin() && $request->user()->id !== $user->id) {
             return response()->json([
                 'mensaje' => 'No tienes permisos para actualizar este usuario',
@@ -53,6 +63,7 @@ class UserController extends Controller
             'rol' => ['sometimes', 'in:admin,jugador'],
         ]);
 
+        // Los jugadores no pueden cambiar su propio rol (solo admins)
         if (isset($validated['rol']) && !$request->user()->esAdmin()) {
             unset($validated['rol']);
         }
@@ -65,6 +76,7 @@ class UserController extends Controller
         ]);
     }
 
+    // Elimina un usuario (solo admins)
     public function destroy(Request $request, User $user): JsonResponse
     {
         if (!$request->user()->esAdmin()) {

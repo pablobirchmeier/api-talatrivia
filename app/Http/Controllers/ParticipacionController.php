@@ -16,8 +16,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Aquí pasa toda la magia del juego
+ * Los jugadores inician trivias, responden preguntas y ven sus resultados
+ */
 class ParticipacionController extends Controller
 {
+    // Muestra todas las trivias asignadas al usuario actual
     public function misTrivias(Request $request): JsonResponse
     {
         $participaciones = TriviaUsuario::with(['trivia.preguntas'])
@@ -30,16 +35,20 @@ class ParticipacionController extends Controller
         ]);
     }
 
+    // Inicia una trivia para el usuario
+    // Si ya la empezó antes, no la vuelve a iniciar
     public function iniciarTrivia(Request $request, Trivia $trivia): JsonResponse
     {
         $usuario = $request->user();
 
+        // Verificamos que la trivia esté activa
         if (!$trivia->activa) {
             return response()->json([
                 'mensaje' => 'Esta trivia no está activa',
             ], 403);
         }
 
+        // Buscamos o creamos la participación
         $participacion = TriviaUsuario::firstOrCreate(
             [
                 'trivia_id' => $trivia->id,
@@ -50,6 +59,7 @@ class ParticipacionController extends Controller
             ]
         );
 
+        // Si ya la completaste, no puedes volver a jugarla
         if ($participacion->completada) {
             return response()->json([
                 'mensaje' => 'Ya has completado esta trivia',
@@ -57,6 +67,7 @@ class ParticipacionController extends Controller
             ], 400);
         }
 
+        // Si por alguna razón no tiene fecha de inicio, se la ponemos
         if (!$participacion->iniciada_en) {
             $participacion->update(['iniciada_en' => now()]);
         }
@@ -70,6 +81,8 @@ class ParticipacionController extends Controller
         ]);
     }
 
+    // Registra la respuesta del usuario a una pregunta
+    // Calcula si es correcta, suma puntos y verifica si completó la trivia
     public function responderPregunta(
         SubmitRespuestaRequest $request,
         Trivia $trivia,
@@ -77,6 +90,7 @@ class ParticipacionController extends Controller
     ): JsonResponse {
         $usuario = $request->user();
 
+        // Buscamos la participación del usuario en esta trivia
         $participacion = TriviaUsuario::where('trivia_id', $trivia->id)
             ->where('user_id', $usuario->id)
             ->first();
@@ -93,12 +107,14 @@ class ParticipacionController extends Controller
             ], 400);
         }
 
+        // Verificamos que la pregunta pertenezca a esta trivia
         if (!$trivia->preguntas()->where('pregunta_id', $pregunta->id)->exists()) {
             return response()->json([
                 'mensaje' => 'Esta pregunta no pertenece a la trivia',
             ], 400);
         }
 
+        // No puedes responder dos veces la misma pregunta
         $respuestaExistente = RespuestaUsuario::where('trivia_usuario_id', $participacion->id)
             ->where('pregunta_id', $pregunta->id)
             ->first();
@@ -112,6 +128,7 @@ class ParticipacionController extends Controller
 
         $opcionSeleccionada = OpcionPregunta::find($request->opcion_pregunta_id);
 
+        // Verificamos que la opción sea de esta pregunta
         if (!$opcionSeleccionada || $opcionSeleccionada->pregunta_id !== $pregunta->id) {
             return response()->json([
                 'mensaje' => 'La opción seleccionada no pertenece a esta pregunta',
@@ -120,9 +137,11 @@ class ParticipacionController extends Controller
 
         DB::beginTransaction();
         try {
+            // Verificamos si la respuesta es correcta y calculamos puntos
             $esCorrecta = $opcionSeleccionada->es_correcta;
             $puntosObtenidos = $esCorrecta ? $pregunta->puntos : 0;
 
+            // Guardamos la respuesta
             $respuesta = RespuestaUsuario::create([
                 'trivia_usuario_id' => $participacion->id,
                 'pregunta_id' => $pregunta->id,
@@ -131,8 +150,10 @@ class ParticipacionController extends Controller
                 'puntos_obtenidos' => $puntosObtenidos,
             ]);
 
+            // Sumamos los puntos al puntaje total
             $participacion->increment('puntaje', $puntosObtenidos);
 
+            // Revisamos si ya completó todas las preguntas
             $totalPreguntas = $trivia->preguntas()->count();
             $preguntasRespondidas = RespuestaUsuario::where('trivia_usuario_id', $participacion->id)->count();
 
@@ -161,6 +182,8 @@ class ParticipacionController extends Controller
         }
     }
 
+    // Muestra el ranking de una trivia
+    // Ordenado por puntaje (más alto primero) y tiempo (más rápido primero si hay empate)
     public function ranking(Trivia $trivia): JsonResponse
     {
         $ranking = TriviaUsuario::with('usuario')
@@ -170,6 +193,7 @@ class ParticipacionController extends Controller
             ->orderBy('completada_en', 'asc')
             ->get();
 
+        // Le agregamos la posición a cada uno
         $rankingConPosicion = $ranking->map(function ($item, $index) {
             $item->additional = ['posicion' => $index + 1];
             return $item;
@@ -185,6 +209,7 @@ class ParticipacionController extends Controller
         ]);
     }
 
+    // Muestra el progreso del usuario en una trivia específica
     public function progreso(Request $request, Trivia $trivia): JsonResponse
     {
         $participacion = TriviaUsuario::with(['respuestas', 'trivia.preguntas'])

@@ -15,7 +15,6 @@ return new class extends Migration
             $table->boolean('es_correcta')->default(false);
             $table->timestamps();
 
-            // Índice para consultas más rápidas
             $table->index(['pregunta_id', 'es_correcta']);
         });
     }

@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
+// Los usuarios del sistema (pueden ser admin o jugador)
 class User extends Authenticatable
 {
     use HasFactory, Notifiable, HasApiTokens;
@@ -16,7 +16,7 @@ class User extends Authenticatable
         'nombre',
         'email',
         'password',
-        'rol',
+        'rol',              // 'admin' o 'jugador'
     ];
 
     protected $hidden = [
@@ -32,6 +32,7 @@ class User extends Authenticatable
         ];
     }
 
+    // Trivias que tiene asignadas
     public function trivias()
     {
         return $this->belongsToMany(Trivia::class, 'trivia_usuarios', 'user_id', 'trivia_id')
@@ -39,16 +40,19 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    // Todas sus partidas
     public function participaciones()
     {
         return $this->hasMany(TriviaUsuario::class, 'user_id');
     }
 
+    // ¿Es administrador?
     public function esAdmin(): bool
     {
         return $this->rol === 'admin';
     }
 
+    // ¿Es jugador?
     public function esJugador(): bool
     {
         return $this->rol === 'jugador';
