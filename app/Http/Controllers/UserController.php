@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Resources\UserResource;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class UserController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $query = User::query();
+
+        if ($request->has('rol')) {
+            $query->where('rol', $request->rol);
+        }
+
+        $usuarios = $query->paginate(15);
+
+        return response()->json([
+            'mensaje' => 'Lista de usuarios recuperada exitosamente',
+            'usuarios' => UserResource::collection($usuarios),
+            'paginacion' => [
+                'total' => $usuarios->total(),
+                'por_pagina' => $usuarios->perPage(),
+                'pagina_actual' => $usuarios->currentPage(),
+                'ultima_pagina' => $usuarios->lastPage(),
+            ],
+        ]);
+    }
+
+    public function show(User $user): JsonResponse
+    {
+        return response()->json([
+            'mensaje' => 'Usuario recuperado exitosamente',
+            'usuario' => new UserResource($user),
+        ]);
+    }
+
+    public function update(Request $request, User $user): JsonResponse
+    {
+        if (!$request->user()->esAdmin() && $request->user()->id !== $user->id) {
+            return response()->json([
+                'mensaje' => 'No tienes permisos para actualizar este usuario',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'nombre' => ['sometimes', 'string', 'max:255'],
+            'email' => ['sometimes', 'email', 'unique:users,email,' . $user->id],
+            'rol' => ['sometimes', 'in:admin,jugador'],
+        ]);
+
+        if (isset($validated['rol']) && !$request->user()->esAdmin()) {
+            unset($validated['rol']);
+        }
+
+        $user->update($validated);
+
+        return response()->json([
+            'mensaje' => 'Usuario actualizado exitosamente',
+            'usuario' => new UserResource($user),
+        ]);
+    }
+
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        if (!$request->user()->esAdmin()) {
+            return response()->json([
+                'mensaje' => 'No tienes permisos para eliminar usuarios',
+            ], 403);
+        }
+
+        $user->delete();
+
+        return response()->json([
+            'mensaje' => 'Usuario eliminado exitosamente',
+        ]);
+    }
+}
